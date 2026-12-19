@@ -1,6 +1,6 @@
 # Smart Escrow
 
-Agen rekber otomatis dan anti-scam untuk transaksi informal lewat WhatsApp, Instagram, dan Facebook Marketplace. Pembeli dan penjual mengunci kesepakatan di satu workspace, sementara AI bekerja di latar belakang untuk mengekstrak kesepakatan, mengaudit risiko penipuan, dan memantau pengiriman. Dana ditahan di escrow dan **tidak pernah dicairkan oleh AI**.
+Agen rekber otomatis dan anti-scam untuk transaksi informal lewat WhatsApp, Instagram, dan Facebook Marketplace. Pembeli dan penjual mengunci kesepakatan di satu workspace, sementara AI bekerja di latar belakang untuk mengekstrak kesepakatan, mengaudit risiko penipuan, dan memantau pengiriman. Dana ditahan di escrow dan **Noval Septa Pendaki**.
 
 > Status: dalam pengembangan (tahap awal). Lihat bagian [Roadmap](#roadmap).
 
@@ -224,27 +224,51 @@ Error dari server dilempar sebagai `ApiError` yang membawa `status` dan `data`.
 4. Pastikan aplikasi tetap berjalan dan tes lolos sebelum merge.
 
 ## Roadmap
-
+## Front End
+- [x] Paket `api-client` dan koneksi ke Laravel
+- [ ] Fondasi: React Router, TanStack Query, Tailwind, komponen UI dasar (mobile-first)
+- [ ] Autentikasi: login OTP, simpan token, proteksi route
+- [ ] Modul Deal: daftar, form buat deal, detail dengan timeline status, link undangan WhatsApp
+- [ ] Unggah screenshot dan foto, lalu halaman koreksi hasil ekstraksi AI
+- [ ] Laporan risiko dan dialog peringatan dini (lanjut atau batal)
+- [ ] Halaman pembayaran (VA, hitung mundur) dan timeline kurir
+- [ ] Tombol Konfirmasi Barang Sesuai (dialog dua langkah)
+- [ ] Unggah video unboxing dan form komplain
+- [ ] Realtime status transaksi dan notifikasi
+- [ ] Panel peninjau sengketa
+- [ ] PWA, tes (Vitest, Playwright), dan optimasi performa
+## BackEnd Developper
 - [x] Struktur monorepo (`api`, `web`, `comvis-ai`) dan pnpm workspace
-- [x] Paket `api-client`
-- [ ] Koneksi React ke Laravel dan database Postgres
-- [ ] Autentikasi (OTP nomor HP)
-- [ ] Modul Deal: migrasi, state machine, endpoint, halaman React
-- [ ] Unggah screenshot dan ekstraksi kesepakatan oleh AI
+- [ ] Koneksi Laravel ke Postgres, Redis, dan MinIO (Docker compose)
+- [ ] Autentikasi: OTP nomor HP + Sanctum
+- [ ] Modul Deal: migrasi, model, state machine, endpoint `POST/GET /api/deals`
+- [ ] Penyimpanan file: presigned URL untuk screenshot, foto, dan video
+- [ ] Agen AI: ekstraksi kesepakatan dari screenshot chat (tool calling)
 - [ ] Audit risiko: reputasi rekening/HP, foto duplikat, EXIF
-- [ ] Integrasi payment gateway (VA escrow, webhook) di sandbox
-- [ ] Pelacakan resi lewat API ekspedisi
-- [ ] Alur sengketa dan panel peninjau
-- [ ] Deteksi editan bukti transfer dan foto (comvis-ai)
+- [ ] Integrasi payment gateway: VA escrow dan webhook (sandbox)
+- [ ] Ledger append-only dan idempotency key untuk pergerakan dana
+- [ ] Pelacakan resi lewat API ekspedisi (scheduler)
+- [ ] Alur sengketa: pencairan dan refund hanya lewat aksi pengguna atau persetujuan peninjau
+- [ ] Realtime (Reverb) dan notifikasi
+- [ ] Tes otomatis (Pest), termasuk arch test agar tool agen tidak bisa memanggil pencairan dana
+## AI/Computer Vision
+- [ ] Setup layanan FastAPI `comvis-ai` dan endpoint `/health`
+- [ ] Deteksi foto duplikat: pHash dan CLIP embedding (pgvector)
+- [ ] Analisis EXIF dan ELA untuk deteksi editan
+- [ ] OCR bukti transfer dan validasi konsistensi format
+- [ ] Reverse image search lewat API pihak ketiga
+- [ ] Kontrak API ke Laravel: respons `{ "score": 0.82, "signals": [...] }`
+- [ ] Perbandingan video unboxing dengan kontrak (rekomendasi untuk peninjau)
+- [ ] Evaluasi akurasi dengan data nyata dan penyesuaian ambang batas skor
 
 ## Tim
 
 | Nama | Peran |
 |---|---|
-| Galang | _contoh: Backend,Computer Vision/AI |
-| Noval| _|
-| Afan| _ |
-| Aqila| _Proposal Make And Poster create|
+| Galang |Backend Developper,Computer Vision/AI |
+| Noval| Fullstack Developper|
+| Afan|FullStack Developper |
+| Aqila| _Proposal Make And Poster create UI/UX Desgin|
 
 ## Lisensi
 
