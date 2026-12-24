@@ -20,7 +20,7 @@ export default function Navbar() {
     </div>
   </div>
 
-  <nav className="bg-[#FAF6EE] border-b border-black/5">
+  <nav className="bg-transparent border-b border-black/20">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
       <a href="#" className="flex items-center gap-2.5 shrink-0">
         <div className="w-9 h-9 rounded-xl bg-[#009A5E] flex items-center justify-center">
