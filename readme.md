@@ -71,7 +71,6 @@ flowchart TD
 | Penyimpanan file | Supabase Storage (bucket privat + signed URL) |
 | AI | Belum kepikiran pakai apa |
 | Pembayaran | Payment gateway dengan Virtual Account |
-| Monorepo | pnpm workspace |
 
 ## Struktur proyek
 
@@ -85,10 +84,7 @@ smart-escrow/
 │   ├── functions/      # Edge Functions (orkestrasi agen AI, audit risiko, cek resi)
 │   ├── seed.sql        # Data awal untuk development
 │   └── config.toml     # Konfigurasi Supabase lokal
-├── packages/
-│   └── api-client/     # Wrapper Supabase client & pemanggil service comvis-ai
 ├── docs/
-├── pnpm-workspace.yaml
 └── README.md
 ```
 
@@ -98,8 +94,7 @@ Pastikan terpasang di komputer Anda:
 
 | Tool | Versi | Cek dengan |
 |---|---|---|
-| Node.js | 22 atau lebih baru | `node -v` |
-| pnpm | 10 atau lebih baru | `pnpm -v` |
+| Node.js | 22 atau lebih baru (sudah termasuk `npm`) | `node -v` |
 | Python | 3.11 atau lebih baru | `python --version` |
 | Supabase CLI | terbaru | `supabase --version` |
 | Docker Desktop | terbaru (untuk Supabase lokal) | `docker --version` |
@@ -108,17 +103,17 @@ Pastikan terpasang di komputer Anda:
 
 ## Memulai (setup lokal)
 
-### 1. Clone dan install dependensi JavaScript
+### 1. Clone dan install dependensi Next.js
 
 ```bash
 git clone <url-repo>
-cd smart-escrow
-pnpm install
+cd smart-escrow/apps/web
+npm install
 ```
 
 ### 2. Jalankan backend lokal (Supabase)
 
-Pastikan Docker Desktop sudah berjalan, lalu jalankan dari root repo:
+Pastikan Docker Desktop sudah berjalan, lalu jalankan dari root repo (`smart-escrow/`):
 
 ```bash
 supabase start
@@ -129,7 +124,7 @@ Setelah selesai, simpan nilai `API URL`, `anon key`, dan `service_role key` yang
 
 *(Opsional jika memakai Supabase cloud: jalankan `supabase login`, `supabase link --project-ref <ref>`, lalu `supabase db push`.)*
 
-### 3. Siapkan frontend & server (`apps/web`)
+### 3. Siapkan environment frontend & server (`apps/web`)
 
 Buat `apps/web/.env.local` (bisa salin dari `.env.example`):
 
@@ -164,14 +159,14 @@ Buka terminal terpisah untuk tiap layanan, dari root repo:
 | Supabase lokal (DB, Auth, Storage, Realtime) | `supabase start` | http://127.0.0.1:54321 |
 | Supabase Studio | *(ikut jalan bersama `supabase start`)* | http://127.0.0.1:54323 |
 | Edge Functions (opsional) | `supabase functions serve` | http://127.0.0.1:54321/functions/v1 |
-| Frontend & API (`web`) | `cd apps/web && pnpm dev` | http://localhost:3000 |
+| Frontend & API (`web`) | `cd apps/web && npm run dev` | http://localhost:3000 |
 | Computer vision (`comvis-ai`) | `cd apps/comvis-ai && uvicorn app.main:app --reload --port 8001` | http://localhost:8001/health |
 
 Cek koneksi: buka halaman awal Next.js dan pastikan status menampilkan koneksi Supabase dan `comvis-ai` dalam kondisi `ok` (melalui Route Handler `GET /api/health`).
 
 > Catatan Windows: jalankan Docker Desktop dengan backend WSL2 agar `supabase start` dan `supabase functions serve` berjalan lancar.
 
-## Menggunakan Supabase & API client di Next.js
+## Menggunakan Supabase & helper `comvis-ai` di Next.js
 
 Operasi data standar (CRUD yang dilindungi RLS dan langganan Realtime) langsung memakai helper Supabase (`@supabase/ssr`), sedangkan pemanggilan ke `comvis-ai`, payment gateway, dan operasi istimewa dijalankan dari sisi server (Route Handler / Server Action / Edge Function):
 
@@ -204,7 +199,7 @@ export async function POST(request) {
 }
 ```
 
-Semua error dari API internal (`@escrow/api-client`) dilempar sebagai `ApiError` yang membawa `status` dan `data`.
+Helper pemanggilan internal (misalnya `apps/web/src/lib/comvis.js`) sebaiknya menangani status non-2xx dengan melempar error terstruktur yang membawa `status` dan `data` respons.
 
 ## Aturan penting untuk kontributor
 
@@ -229,7 +224,7 @@ Semua error dari API internal (`@escrow/api-client`) dilempar sebagai `ApiError`
 
 ### Front End (Next.js)
 - [ ] Setup Next.js App Router, Tailwind, TanStack Query, dan komponen UI dasar (mobile-first)
-- [ ] Koneksi `@escrow/api-client`, Supabase SSR client (`@supabase/ssr`), dan endpoint health check
+- [ ] Koneksi Supabase SSR client (`@supabase/ssr`), helper `comvis-ai`, dan endpoint health check
 - [ ] Autentikasi: login OTP via Supabase Auth, manajemen sesi, proteksi route via middleware
 - [ ] Modul Deal: daftar, form buat deal, detail dengan timeline status, link undangan WhatsApp
 - [ ] Unggah screenshot dan foto ke Supabase Storage (signed upload URL), lalu halaman koreksi hasil ekstraksi AI
@@ -242,7 +237,7 @@ Semua error dari API internal (`@escrow/api-client`) dilempar sebagai `ApiError`
 - [ ] PWA, tes (Vitest, Playwright), dan optimasi performa
 
 ### Back End (Supabase & Next.js Server)
-- [] Struktur monorepo (`web`, `comvis-ai`, `supabase`) dan pnpm workspace
+- [ ] Struktur proyek (`apps/web`, `apps/comvis-ai`, `supabase`)
 - [ ] Setup Supabase (PostgreSQL + `pgvector`, Storage, Auth) dan migrasi awal
 - [ ] Autentikasi: Phone OTP lewat Supabase Auth + profil dan role (`buyer`, `seller`, `reviewer`)
 - [ ] Modul Deal: skema tabel, RLS policy, state machine (trigger/constraint), Server Actions/Route Handlers
