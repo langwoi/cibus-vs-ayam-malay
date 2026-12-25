@@ -20,15 +20,9 @@ export default function Navbar() {
     </div>
   </div>
 
-  <nav className="bg-[#FAF6EE] border-b border-black/5">
+  <nav className="bg-transparent border-b border-black/20 sticky top-0 z-50 w-full">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
       <a href="#" className="flex items-center gap-2.5 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-[#009A5E] flex items-center justify-center">
-          <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="m9 12 2 2 4-4" />
-          </svg>
-        </div>
         <span className="text-xl font-bold tracking-tight text-[#0A2218]">BeRekber</span>
       </a>
 
