@@ -20,7 +20,11 @@ export default function Navbar() {
     </div>
   </div>
 
+<<<<<<< HEAD
   <nav className="bg-transparent border-b border-black/20 sticky top-0 z-50 w-full">
+=======
+  <nav className="bg-transparent border-b border-black/20">
+>>>>>>> ebe0aef50ffd4aa04693ebd95a5767fd10b5220c
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
       <a href="#" className="flex items-center gap-2.5 shrink-0">
         <span className="text-xl font-bold tracking-tight text-[#0A2218]">BeRekber</span>
