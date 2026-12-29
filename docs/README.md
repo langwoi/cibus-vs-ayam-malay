@@ -252,10 +252,10 @@ Helper pemanggilan internal (misalnya `apps/web/src/lib/comvis.js`) sebaiknya me
 - [ ] Tes otomatis (Vitest / pgTAP untuk RLS & guard agar tool agen tidak bisa memanggil pencairan dana)
 
 ### AI / Computer Vision
-- [ ] Setup layanan FastAPI `comvis-ai` dan endpoint `/health`
-- [ ] Deteksi foto duplikat: pHash dan CLIP embedding (`pgvector`)
-- [ ] Analisis EXIF dan ELA untuk deteksi editan
-- [ ] OCR bukti transfer dan validasi konsistensi format
+- [ x] Setup layanan FastAPI `comvis-ai` dan endpoint `/health`
+- [ x] Deteksi foto duplikat: pHash dan CLIP embedding (`pgvector`)
+- [ x] Analisis EXIF dan ELA untuk deteksi editan
+- [ x] OCR bukti transfer dan validasi konsistensi format
 - [ ] Reverse image search lewat API pihak ketiga
 - [ ] Kontrak API ke backend (Next.js / Edge Function): respons `{ "score": 0.82, "signals": [...] }`
 - [ ] Perbandingan video unboxing dengan kontrak (rekomendasi untuk peninjau)
