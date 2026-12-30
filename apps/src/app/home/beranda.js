@@ -1,4 +1,14 @@
 import Image from "next/image";
+const items = [
+  "Jual-beli lewat WhatsApp",
+  "Instagram",
+  "Facebook Marketplace",
+  "Elektronik bekas",
+  "Thrift & fashion",
+  "Barang hobi",
+]
+
+const repeatedItems = [...items, ...items];
 
 export default function Beranda() {
   return (
@@ -45,7 +55,7 @@ export default function Beranda() {
                 </svg>
               </a>
               <a
-                href="#"
+                href="#cara-kerja"
                 className="inline-flex items-center justify-center px-6 py-3.5 rounded-full border border-[#0A2218] text-[#0A2218] text-sm sm:text-[15px] font-semibold hover:bg-[#0A2218]/5 transition"
               >
                 Lihat cara kerja
@@ -108,7 +118,7 @@ export default function Beranda() {
 
           <div className="flex justify-center lg:justify-end">
             <Image
-              src="/komponen/hero2.svg"
+              src="/komponen/hero3.svg"
               alt="Ilustrasi BeRekber"
               width={560}
               height={560}
@@ -117,6 +127,19 @@ export default function Beranda() {
           </div>
         </div>
       </div>
+      <div className="overflow-hidden bg-[#00285C] py-4">
+        <div className="animate-marquee-right flex w-max items-center">
+          {repeatedItems.map((item, index) => (
+            <div key={index} className="flex shrink-0 items-center gap-7 pr-7">
+              <span className="whitespace-nowrap text-sm font-semibold tracking-wide text-[#F4F1EA]">
+                {item}
+              </span>
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#F5A623]" />
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
+  
 }

@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-dotenv
+supabase
+asyncpg
+python-multipart
+numpy
+pillow
+imagehash
+torch
+transformers
+dotenv
+

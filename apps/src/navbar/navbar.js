@@ -7,7 +7,7 @@ export default function Navbar() {
 
   return (
     <header className="w-full sticky top-0 z-50">
-      <div className="bg-[#063B28] text-white text-xs sm:text-sm py-2 px-4">
+      <div className="bg-[#00285C] text-white text-xs sm:text-sm py-2 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
       <svg className="w-4 h-4 text-[#F5C542] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
@@ -15,16 +15,12 @@ export default function Navbar() {
       <p className="leading-snug">
         Petugas bantuan siap menemani transaksimu
         <span className="mx-1 opacity-60">&middot;</span>
-        <span className="opacity-90">[Isi Bagian Ini: jam layanan CS]</span>
+        <span className="opacity-90">08.00-22.00 jam layanan CS</span>
       </p>
     </div>
   </div>
 
-<<<<<<< HEAD
-  <nav className="bg-transparent border-b border-black/20 sticky top-0 z-50 w-full">
-=======
-  <nav className="bg-transparent border-b border-black/20">
->>>>>>> ebe0aef50ffd4aa04693ebd95a5767fd10b5220c
+  <nav className="bg-[#DCE5F1] border-b border-black/20 sticky top-0 z-50 w-full">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
       <a href="#" className="flex items-center gap-2.5 shrink-0">
         <span className="text-xl font-bold tracking-tight text-[#0A2218]">BeRekber</span>
@@ -37,7 +33,7 @@ export default function Navbar() {
           </a>
         </li>
         <li>
-          <a href="#" className="px-3 py-2 rounded-full hover:bg-[#0A2218]/5 transition">
+          <a href="#cara-kerja" className="px-3 py-2 rounded-full hover:bg-[#0A2218]/5 transition">
             Cara kerja
           </a>
         </li>
@@ -62,7 +58,7 @@ export default function Navbar() {
         <a href="#" className="px-6 py-2.5 rounded-full border border-[#0A2218] text-[#0A2218] text-[15px] font-semibold hover:bg-[#0A2218]/5 transition">
           Masuk
         </a>
-        <a href="#" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#009A5E] text-white text-[15px] font-semibold hover:bg-[#00824F] transition">
+        <a href="#" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#001632] text-white text-[15px] font-semibold hover:bg-[#0A4DA2] transition">
           <span>Daftar gratis</span>
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12h14" />
@@ -86,7 +82,7 @@ export default function Navbar() {
 
     <div className={`${isMenuOpen ? "block" : "hidden"} lg:hidden px-4 pb-5 pt-2 border-t border-black/5 space-y-2 bg-[#FAF6EE]`}>
       <a href="#" className="block px-4 py-2.5 rounded-full bg-[#0A2218] text-white font-medium text-sm">Beranda</a>
-      <a href="#" className="block px-4 py-2 rounded-full text-[#1A2E25] hover:bg-black/5 font-medium text-sm">Cara kerja</a>
+      <a href="#cara-kerja" className="block px-4 py-2 rounded-full text-[#1A2E25] hover:bg-black/5 font-medium text-sm">Cara kerja</a>
       <a href="#" className="block px-4 py-2 rounded-full text-[#1A2E25] hover:bg-black/5 font-medium text-sm">Keamanan</a>
       <a href="#" className="block px-4 py-2 rounded-full text-[#1A2E25] hover:bg-black/5 font-medium text-sm">Kasus pakai</a>
       <a href="#" className="block px-4 py-2 rounded-full text-[#1A2E25] hover:bg-black/5 font-medium text-sm">Bantuan</a>

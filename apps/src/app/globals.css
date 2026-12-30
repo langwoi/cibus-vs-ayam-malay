@@ -10,6 +10,15 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans, --font-plus-jakarta);
   --font-mono: var(--font-geist-mono);
+  --animate-marquee-right: marquee-right 28s linear infinite;
+}
+@keyframes marquee-right{
+  0%{
+    transform: translate3d(-50%,0,0);
+  }
+  100%{
+    transform: translate3d(0%,0,0);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,4 +32,19 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+.bg-grid-dark {
+  background-color: #0a0a0a;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.bg-grid-light {
+  background-color: #fcfdff;
+  background-image:
+    linear-gradient(to right, rgba(15, 42, 82, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 42, 82, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
