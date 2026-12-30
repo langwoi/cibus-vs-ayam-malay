@@ -16,6 +16,7 @@ class setting(BaseSettings):
     db_pool_max_size: int = 5
     reverse_search_api_key: str = ""
     reverse_search_timeout_sec: float = 4.0
+    comvis_api_key: str = ""
     strict_readiness: bool = False
 
 @lru_cache

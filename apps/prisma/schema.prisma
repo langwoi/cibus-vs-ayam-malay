@@ -1,0 +1,356 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["public", "better_auth"]
+}
+
+enum SystemRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+
+  @@schema("public")
+}
+
+enum AccountType {
+  BUYER
+  SELLER
+  BOTH
+
+  @@schema("public")
+}
+
+enum Permission {
+  USERS_VIEW
+  USERS_EDIT_ACCOUNT_TYPE
+  TRANSACTIONS_VIEW
+  TRANSACTIONS_REVIEW
+  DISPUTES_DECIDE
+  DISBURSEMENTS_PROCESS
+  AUDIT_VIEW
+
+  @@schema("public")
+}
+
+enum TxStatus {
+  DRAFT
+  AWAITING_AGREEMENT
+  AWAITING_PAYMENT
+  PAID_HELD
+  SHIPPED
+  DELIVERED
+  DISPUTED
+  RETURNING
+  REFUND_PENDING
+  REFUNDED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+
+  @@schema("public")
+}
+
+enum EvidenceKind {
+  CHAT_SCREENSHOT
+  ITEM_PHOTO
+  SELLER_CONDITION_PHOTO
+  BUYER_PAYMENT_PROOF
+  UNBOXING_VIDEO
+  DISPUTE_PHOTO
+
+  @@schema("public")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+
+  @@schema("public")
+}
+
+enum ShipmentDirection {
+  OUTBOUND
+  RETURN
+
+  @@schema("public")
+}
+
+enum DisputeDecision {
+  RELEASE_TO_SELLER
+  REFUND_WITH_RETURN
+  REFUND_WITHOUT_RETURN
+
+  @@schema("public")
+}
+
+enum DisbursementType {
+  PAYOUT
+  REFUND
+
+  @@schema("public")
+}
+
+enum DisbursementStatus {
+  PENDING
+  PROCESSED
+
+  @@schema("public")
+}
+
+model User {
+  id                  String    @id
+  name                String
+  email               String    @unique
+  emailVerified       Boolean   @default(false)
+  image               String?
+  role                String    @default("user")
+  accountType         String    @default("buyer")
+  phoneNumber         String?   @unique
+  acceptedTermsAt     DateTime? @db.Timestamptz(3)
+  phoneNumberVerified Boolean   @default(false)
+  banned              Boolean   @default(false)
+  banReason           String?
+  banExpires          DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+  accounts            Account[]
+  sessions            Session[]
+  profile             Profile?
+
+  @@map("user")
+  @@schema("better_auth")
+}
+
+model Session {
+  id             String   @id
+  expiresAt      DateTime @db.Timestamptz(6)
+  token          String   @unique
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+  @@schema("better_auth")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+  @@schema("better_auth")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verification")
+  @@schema("better_auth")
+}
+
+model Profile {
+  id              String            @id
+  fullName        String
+  email           String            @unique
+  phone           String            @unique
+  accountType     AccountType
+  systemRole      SystemRole        @default(USER)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  acceptedTermsAt DateTime?         @db.Timestamptz(3)
+  authUser        User              @relation(fields: [id], references: [id], onDelete: Cascade)
+  permissions     AdminPermission[]
+  bankAccounts    BankAccount[]
+  purchases       Transaction[]     @relation("Buyer")
+  sales           Transaction[]     @relation("Seller")
+
+  @@unique([systemRole], where: raw("\"systemRole\" = 'SUPER_ADMIN'"), map: "one_super_admin")
+  @@schema("public")
+}
+
+model AdminPermission {
+  adminId    String     @db.Text
+  permission Permission
+  grantedAt  DateTime   @default(now()) @db.Timestamptz(3)
+  admin      Profile    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@id([adminId, permission])
+  @@schema("public")
+}
+
+model BankAccount {
+  id            String         @id @default(uuid())
+  ownerId       String
+  bankName      String
+  accountNumber String
+  holderName    String
+  owner         Profile        @relation(fields: [ownerId], references: [id])
+  disbursements Disbursement[]
+
+  @@schema("public")
+}
+
+model Transaction {
+  id                String         @id @default(uuid())
+  code              String         @unique
+  status            TxStatus       @default(DRAFT)
+  creatorId         String
+  buyerId           String?
+  sellerId          String?
+  inviteTokenHash   String?        @unique
+  itemName          String
+  conditionNotes    String
+  completeness      String
+  price             BigInt
+  feeAmount         BigInt         @default(0)
+  buyerApprovedAt   DateTime?      @db.Timestamptz(3)
+  sellerApprovedAt  DateTime?      @db.Timestamptz(3)
+  agreementDeadline DateTime?      @db.Timestamptz(3)
+  paymentDeadline   DateTime?      @db.Timestamptz(3)
+  paidAt            DateTime?      @db.Timestamptz(3)
+  shipDeadline      DateTime?      @db.Timestamptz(3)
+  shippedAt         DateTime?      @db.Timestamptz(3)
+  deliveredAt       DateTime?      @db.Timestamptz(3)
+  inspectDeadline   DateTime?      @db.Timestamptz(3)
+  completedAt       DateTime?      @db.Timestamptz(3)
+  needsReviewAt     DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+  buyer             Profile?       @relation("Buyer", fields: [buyerId], references: [id])
+  seller            Profile?       @relation("Seller", fields: [sellerId], references: [id])
+  evidences         Evidence[]
+  payments          Payment[]
+  shipments         Shipment[]
+  dispute           Dispute?
+  disbursements     Disbursement[]
+
+  @@index([buyerId, status])
+  @@index([sellerId, status])
+  @@schema("public")
+}
+
+model Evidence {
+  id            String       @id @default(uuid())
+  transactionId String
+  uploaderId    String
+  kind          EvidenceKind
+  storagePath   String
+  analysis      Json?
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  transaction   Transaction  @relation(fields: [transactionId], references: [id])
+
+  @@schema("public")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  transactionId String
+  provider      String
+  providerRef   String        @unique
+  vaNumber      String
+  amount        BigInt
+  status        PaymentStatus @default(PENDING)
+  paidAt        DateTime?     @db.Timestamptz(3)
+  transaction   Transaction   @relation(fields: [transactionId], references: [id])
+
+  @@schema("public")
+}
+
+model WebhookEvent {
+  provider   String
+  eventId    String
+  receivedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([provider, eventId])
+  @@schema("public")
+}
+
+model Shipment {
+  id             String            @id @default(uuid())
+  transactionId  String
+  direction      ShipmentDirection
+  courier        String
+  trackingNumber String
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  transaction    Transaction       @relation(fields: [transactionId], references: [id])
+
+  @@unique([transactionId, direction])
+  @@schema("public")
+}
+
+model Dispute {
+  id              String           @id @default(uuid())
+  transactionId   String           @unique
+  openedById      String
+  reason          String
+  sellerResponse  String?
+  respondDeadline DateTime         @db.Timestamptz(3)
+  decision        DisputeDecision?
+  decisionNote    String?
+  decidedById     String?
+  decidedAt       DateTime?        @db.Timestamptz(3)
+  returnDeadline  DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  transaction     Transaction      @relation(fields: [transactionId], references: [id])
+
+  @@schema("public")
+}
+
+model Disbursement {
+  id            String             @id @default(uuid())
+  transactionId String
+  type          DisbursementType
+  amount        BigInt
+  bankAccountId String
+  status        DisbursementStatus @default(PENDING)
+  processedById String?
+  processedAt   DateTime?          @db.Timestamptz(3)
+  transaction   Transaction        @relation(fields: [transactionId], references: [id])
+  bankAccount   BankAccount        @relation(fields: [bankAccountId], references: [id])
+
+  @@unique([transactionId, type])
+  @@schema("public")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([targetType, targetId])
+  @@schema("public")
+}

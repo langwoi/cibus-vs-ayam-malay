@@ -124,24 +124,23 @@ Setelah selesai, simpan nilai `API URL`, `anon key`, dan `service_role key` yang
 
 *(Opsional jika memakai Supabase cloud: jalankan `supabase login`, `supabase link --project-ref <ref>`, lalu `supabase db push`.)*
 
-### 3. Siapkan environment frontend & server (`apps/web`)
+### 3. Siapkan environment aplikasi (`apps`)
 
-Buat `apps/web/.env.local` (bisa salin dari `.env.example`):
+Buat `apps/.env` (bisa salin dari `apps/.env.example`). Tambahkan konfigurasi
+computer vision berikut:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=[http://127.0.0.1:54321](http://127.0.0.1:54321)
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key-dari-supabase-start>
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key-hanya-server>
-COMVIS_API_URL=http://localhost:8001
-COMVIS_API_KEY=<shared-secret-internal>
+COMVIS_API_URL=http://127.0.0.1:8001
+COMVIS_API_KEY=<shared-secret-internal-opsional-di-development>
 ```
 
-> **Penting:** Jangan pernah memberi prefix `NEXT_PUBLIC_` pada `SUPABASE_SERVICE_ROLE_KEY` atau API key payment gateway.
+`COMVIS_API_KEY` harus sama dengan nilai di `service/comvis-ai/.env` saat dipakai.
+Kunci Gemini tetap hanya berada di environment service computer vision.
 
-### 4. Siapkan layanan computer vision (`apps/comvis-ai`)
+### 4. Siapkan layanan computer vision (`service/comvis-ai`)
 
 ```bash
-cd apps/comvis-ai
+cd service/comvis-ai
 python -m venv .venv
 # Windows PowerShell
 .\.venv\Scripts\Activate.ps1
@@ -159,47 +158,26 @@ Buka terminal terpisah untuk tiap layanan, dari root repo:
 | Supabase lokal (DB, Auth, Storage, Realtime) | `supabase start` | http://127.0.0.1:54321 |
 | Supabase Studio | *(ikut jalan bersama `supabase start`)* | http://127.0.0.1:54323 |
 | Edge Functions (opsional) | `supabase functions serve` | http://127.0.0.1:54321/functions/v1 |
-| Frontend & API (`web`) | `cd apps/web && npm run dev` | http://localhost:3000 |
-| Computer vision (`comvis-ai`) | `cd apps/comvis-ai && uvicorn app.main:app --reload --port 8001` | http://localhost:8001/health |
+| Frontend & API | `cd apps && npm run dev` | http://localhost:3000 |
+| Computer vision | `cd service/comvis-ai && uvicorn app.main:app --reload --port 8001` | http://127.0.0.1:8001/health |
 
 Cek koneksi: buka halaman awal Next.js dan pastikan status menampilkan koneksi Supabase dan `comvis-ai` dalam kondisi `ok` (melalui Route Handler `GET /api/health`).
 
 > Catatan Windows: jalankan Docker Desktop dengan backend WSL2 agar `supabase start` dan `supabase functions serve` berjalan lancar.
 
-## Menggunakan Supabase & helper `comvis-ai` di Next.js
+## Integrasi computer vision di form bukti transaksi
 
-Operasi data standar (CRUD yang dilindungi RLS dan langganan Realtime) langsung memakai helper Supabase (`@supabase/ssr`), sedangkan pemanggilan ke `comvis-ai`, payment gateway, dan operasi istimewa dijalankan dari sisi server (Route Handler / Server Action / Edge Function):
+Unggahan foto kondisi barang dan bukti pembayaran memanggil `comvis-ai`
+melalui Server Action, jadi URL/key service tidak dikirim ke browser. Foto barang
+dikirim sebagai `item_photo`; bukti pembayaran dikirim sebagai `transfer_proof`
+dengan nominal transaksi dan nama pemilik rekening penjual sebagai pembanding.
+Endpoint FastAPI menerima multipart form (`file`, `image_type`, dan data pembanding),
+bukan JSON. Hasil audit disimpan sebagai JSON pada bukti transaksi dan ditampilkan
+sebagai saran; hasil AI tidak mengonfirmasi pembayaran atau mengubah status transaksi.
 
-```js
-// apps/web/src/lib/supabase/client.js (Client Component)
-import { createBrowserClient } from "@supabase/ssr";
-
-export function createClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
-}
-```
-
-```js
-// apps/web/src/app/api/audit/route.js (Server-side ke FastAPI comvis-ai)
-export async function POST(request) {
-  const payload = await request.json();
-  const res = await fetch(`${process.env.COMVIS_API_URL}/audit`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-API-Key": process.env.COMVIS_API_KEY,
-    },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  return Response.json(data, { status: res.status });
-}
-```
-
-Helper pemanggilan internal (misalnya `apps/web/src/lib/comvis.js`) sebaiknya menangani status non-2xx dengan melempar error terstruktur yang membawa `status` dan `data` respons.
+Set `COMVIS_API_KEY` yang sama pada kedua service untuk mengaktifkan autentikasi.
+Di development tanpa key, service lokal tetap bisa digunakan; di environment
+selain development, service menolak request jika key belum dikonfigurasi.
 
 ## Aturan penting untuk kontributor
 

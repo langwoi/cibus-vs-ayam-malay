@@ -2,23 +2,51 @@
   "name": "apps",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
+    "predev": "npm run db:generate",
     "dev": "next dev",
+    "prebuild": "npm run db:generate",
     "build": "next build",
+    "db:generate": "prisma generate",
+    "predb:check": "npm run db:generate",
+    "db:check": "node --conditions=react-server --env-file-if-exists=.env scripts/check-database.mjs",
+    "auth:migrate": "prisma migrate deploy",
+    "auth:bootstrap-admin": "node --conditions=react-server --env-file-if-exists=.env scripts/bootstrap-admin.mjs",
+    "db:seed": "node --conditions=react-server --env-file-if-exists=.env scripts/bootstrap-admin.mjs",
+    "test:auth": "node --conditions=react-server tests/auth-integration.mjs",
+    "test:otp": "node --conditions=react-server --test tests/whatsapp-otp.test.mjs",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.7.32",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-auth": "1.7.32",
+    "dotenv": "18.0.10",
     "lucide-react": "^1.97.0",
     "next": "16.5.3",
+    "pg": "^8.22.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "temporal-polyfill": "^1.0.8"
+  },
+  "overrides": {
+    "better-auth": {
+      "prisma": "$prisma"
+    },
+    "@better-auth/prisma-adapter": {
+      "prisma": "$prisma"
+    }
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "prisma": "^7.10.1",
     "tailwindcss": "4.3.3"
   }
 }

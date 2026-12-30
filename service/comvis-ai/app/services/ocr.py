@@ -69,15 +69,19 @@ def recipient_match(extraced:str | None, expected:str)-> bool:
     if not extraced:
         return False
     norm_extracted = extraced.lower()
-    expected_token = [t for t in re.findall(r"[a-z0-9] +", expected.lower()) if len(t) >=2]
-    if not expected_token :
-        return True
+    expected_token = [
+        token
+        for token in re.findall(r"[a-z0-9]+", expected.lower())
+        if len(token) >= 2
+    ]
+    if not expected_token:
+        return False
     matched = 0
     for token in expected_token:
         prefix = token[:2]
         if prefix in norm_extracted:
             matched+=1
-        return matched / len(expected_token) >= 0.5
+    return matched / len(expected_token) >= 0.5
 
 def analyze_transferProof(
     data:transferProof,
@@ -93,23 +97,24 @@ def analyze_transferProof(
         flags.append(label)
         risk = max(risk,flag_risk)
     if not data.is_transfer:
-        add_flag("not_transfeer_proof",0.85)
+        add_flag("not_transfer_proof",0.85)
     else:
         status_norm =(data.tx_status or "").strip().lower()
         if status_norm != "berhasil" :
-            add_flag(f"status{status_norm or 'Tidak Jelas'}", 0.75)
+            status_flag = re.sub(r"[^a-z0-9]+", "_", status_norm).strip("_")
+            add_flag(f"status_{status_flag or 'tidak_jelas'}", 0.75)
         if data.amount is None:
             add_flag("amount_unreadable",0.45)
         elif expected_amount is not None and data.amount != expected_amount:
-            add_flag("Amound_missmatch",0.95)
+            add_flag("amount_mismatch",0.95)
         if not data.reference_number:
             add_flag("reference_is_missing",0.40)
         elif  duplicate_ref_row is not None:
-            add_flag("duplicate_reference_number ", 0.95)
+            add_flag("duplicate_reference_number", 0.95)
 
         if expected_reciptient:
             if not recipient_match(data.recipient_name,expected_reciptient):
-                add_flag("reciptient misssmatch",0.80)
+                add_flag("recipient_mismatch",0.80)
     return Signal(
         name="transfer_proof_ocr",
         module="ocr",

@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "BeRekber",
-  description: "Bissmilah Juara",
+  title: "TitipAman",
+  description: "Transaksi lebih aman dengan rekening bersama.",
 };
 
 export default function RootLayout({ children }) {

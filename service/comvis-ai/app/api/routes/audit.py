@@ -1,15 +1,19 @@
+import secrets
 from typing import Literal
 
 from fastapi import (
     APIRouter,
+    Depends,
     File,
     Form,
+    Header,
     HTTPException,
     UploadFile,
     status,
 )
 from PIL import UnidentifiedImageError
 
+from app.core.config import get_settings
 from app.schema.response import Signal, auditResponse
 from app.services.duplicte import analyze_duplicate
 from app.services.embedding import analyze_embedding, compute_embedding
@@ -21,8 +25,30 @@ from app.services.transfer_proof import find_proof_by_reference, save
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
+async def require_comvis_api_key(
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> None:
+    settings = get_settings()
+    expected_api_key = settings.comvis_api_key.strip()
+    if not expected_api_key:
+        if settings.app_env.lower() in {"development", "dev", "local", "test"}:
+            return
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="COMVIS_API_KEY is not configured.",
+        )
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected_api_key):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key.",
+        )
 
-@router.post("", response_model=auditResponse)
+
+@router.post(
+    "",
+    response_model=auditResponse,
+    dependencies=[Depends(require_comvis_api_key)],
+)
 async def audit_image(
     file: UploadFile = File(...),
     image_type: Literal["item_photo", "transfer_proof"] = Form(...),
