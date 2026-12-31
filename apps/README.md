@@ -46,15 +46,13 @@ Halaman `/register` dan `/login` memakai Better Auth melalui `/api/auth/*`. Bett
 2. Jalankan `npm run auth:migrate` untuk menerapkan migrasi Prisma yang sudah ada lewat `DIRECT_URL`. Perintah ini menggunakan `prisma migrate deploy`, sehingga tidak memerlukan shadow database atau memeriksa tabel lama di luar skema aplikasi. Role PostgreSQL yang dipakai perlu izin membuat skema `better_auth` dan tabelnya. Pertahankan skema ini di luar daftar **Exposed schemas** pada Supabase Data API. [Supabase Data API](https://supabase.com/docs/guides/api/securing-your-api)
 3. Jalankan `npm run dev`, lalu buka `/register` atau `/login`.
 
-Pendaftaran meminta nama, nomor WhatsApp, email, kata sandi minimal 8 karakter, jenis akun pembeli/penjual/keduanya, dan persetujuan syarat layanan. Nomor diverifikasi sebelum profil aktif. Login tersedia dengan email/kata sandi, nomor WhatsApp/kata sandi, dan OTP WhatsApp. Jika pengiriman OTP gagal, pilih login dengan kata sandi.
+Pendaftaran meminta nama, nomor WhatsApp, email, kata sandi minimal 8 karakter, jenis akun pembeli/penjual/keduanya, dan persetujuan syarat layanan. Login tersedia dengan email/kata sandi atau OTP Email.
 
-Lupa kata sandi memakai OTP WhatsApp pada nomor yang sudah terverifikasi. Setelah meminta kode di `/forgot-password`, masukkan OTP dan kata sandi baru pada halaman yang sama.
+Lupa kata sandi memakai OTP Email. Setelah meminta kode di `/forgot-password`, masukkan OTP dan kata sandi baru pada halaman yang sama.
 
-Uji pengiriman Fonnte yang disimulasikan dengan `npm run test:otp`. Untuk uji integrasi autentikasi, siapkan database PostgreSQL lokal kosong khusus pengujian, terapkan migrasi, lalu jalankan `TEST_DATABASE_URL=postgresql://... npm run test:auth`. Nama database harus memuat `test` dan host harus lokal; uji ini membuat akun dummy serta memakai OTP development. Uji ini tidak membuktikan pengiriman WhatsApp nyata.
+Untuk uji integrasi autentikasi, siapkan database PostgreSQL lokal kosong khusus pengujian, terapkan migrasi, lalu jalankan `TEST_DATABASE_URL=postgresql://... npm run test:auth`.
 
-OTP demo gratis langsung tersedia lewat `npm run dev`. Pakai nomor uji `+6280000000000` dan kode `000000`, atau isi `DEV_TEST_PHONE` dan `DEV_TEST_OTP` untuk menggantinya. OTP demo hanya aktif di development. Better Auth memeriksa kedaluwarsa, jumlah percobaan dan pemakaian ulang.
-
-Untuk mengirim OTP verifikasi dan reset kata sandi melalui Fonnte, set `OTP_MODE=fonnte` dan isi `FONNTE_TOKEN`. Nomor dinormalisasi ke `+62` sebelum dikirim.
+Untuk pengiriman nyata melalui Gmail, buat Google App Password lalu isi `GMAIL_APP_PASSWORD` dan `GMAIL_USER` di `.env`. Untuk Resend, set `EMAIL_OTP_MODE=resend`, isi `RESEND_API_KEY` dan `EMAIL_FROM`. Better Auth memeriksa kedaluwarsa, jumlah percobaan, dan pemakaian ulang.
 
 Untuk seed super admin pertama tanpa form daftar, isi `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PHONE`, dan `ADMIN_PASSWORD` di `.env`, lalu jalankan `npm run db:seed`. Skrip ini menulis akun Better Auth dan profil super admin secara transaksional ke database.
 

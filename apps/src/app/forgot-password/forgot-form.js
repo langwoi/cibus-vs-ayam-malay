@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { normalizeIndonesianPhoneNumber } from "@/lib/phone.mjs";
 
 const inputStyle = "w-full rounded-lg border border-[#c9d6ce] bg-white px-3 py-2.5";
 
@@ -24,19 +23,19 @@ export default function ForgotPasswordForm() {
     setMessage("");
     try {
       if (!codeSent) {
-        const normalized = normalizeIndonesianPhoneNumber(fields.get("phone"));
-        const result = await authClient.phoneNumber.requestPasswordReset({ phoneNumber: normalized });
-        if (result.error) throw new Error("OTP tidak dapat dikirim. Periksa nomor atau coba lagi nanti.");
-        setPhoneNumber(normalized);
+        const email = String(fields.get("email") || "").trim();
+        const result = await authClient.emailOtp.sendVerificationOtp({ email, type: "forget-password" });
+        if (result.error) throw new Error("OTP tidak dapat dikirim. Periksa email atau coba lagi nanti.");
+        setPhoneNumber(email);
         setCodeSent(true);
-        setMessage("Jika nomor terdaftar, kode reset sudah dikirim melalui WhatsApp.");
+        setMessage("Jika email terdaftar, kode reset sudah dikirim melalui email.");
       } else {
         const password = String(fields.get("password") || "");
         if (password !== fields.get("confirmPassword")) throw new Error("Konfirmasi kata sandi tidak sama.");
-        const result = await authClient.phoneNumber.resetPassword({
-          phoneNumber,
+        const result = await authClient.emailOtp.resetPassword({
+          email: String(phoneNumber || "").trim().toLowerCase(),
           otp: String(fields.get("code") || "").trim(),
-          newPassword: password,
+          password,
         });
         if (result.error) throw new Error("Kode salah/kedaluwarsa atau reset gagal. Minta kode baru lalu coba lagi.");
         router.replace("/login?reset=success");
@@ -53,15 +52,15 @@ export default function ForgotPasswordForm() {
       <section className="w-full max-w-sm space-y-5 rounded-2xl border border-[#dbe4dd] bg-white p-6 shadow-sm sm:p-8">
         <Link href="/login" className="font-bold text-[#08794d]">Kembali ke masuk</Link>
         <h1 className="text-3xl font-semibold tracking-tight">Lupa kata sandi?</h1>
-        <p className="text-sm text-[#475b50]">{codeSent ? `Masukkan kode yang dikirim ke ${phoneNumber} dan buat kata sandi baru.` : "Masukkan nomor WhatsApp terverifikasi untuk menerima kode reset."}</p>
+        <p className="text-sm text-[#475b50]">{codeSent ? `Masukkan kode yang dikirim ke ${phoneNumber} dan buat kata sandi baru.` : "Masukkan alamat email terdaftar untuk menerima kode reset."}</p>
         <p className="text-xs text-[#475b50]">Jangan bagikan OTP atau PIN kepada siapa pun.</p>
         {message && <p role="status" className="text-sm text-[#08794d]">{message}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <form method="post" onSubmit={submit} className="grid gap-4">
-          {!codeSent ? <label className="grid gap-1 text-sm font-medium">Nomor WhatsApp
-            <input className={inputStyle} name="phone" type="tel" autoComplete="tel" placeholder="08xxxxxxxxxx" required />
+          {!codeSent ? <label className="grid gap-1 text-sm font-medium">Email
+            <input className={inputStyle} name="email" type="email" autoComplete="email" required />
           </label> : <>
-            <label className="grid gap-1 text-sm font-medium">Kode OTP WhatsApp
+            <label className="grid gap-1 text-sm font-medium">Kode OTP Email
               <input className={inputStyle} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required />
             </label>
             <label className="grid gap-1 text-sm font-medium">Kata sandi baru
@@ -80,9 +79,9 @@ export default function ForgotPasswordForm() {
           setError("");
           setMessage("");
           try {
-            const result = await authClient.phoneNumber.requestPasswordReset({ phoneNumber });
+            const result = await authClient.emailOtp.sendVerificationOtp({ email: phoneNumber, type: "forget-password" });
             if (result.error) throw new Error("Kode reset gagal dikirim ulang.");
-            setMessage("Jika nomor terdaftar, kode reset baru sudah dikirim melalui WhatsApp.");
+            setMessage("Jika email terdaftar, kode reset baru sudah dikirim melalui email.");
           } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Kode reset gagal dikirim ulang.");
           } finally {

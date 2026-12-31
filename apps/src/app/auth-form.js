@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { normalizeIndonesianPhoneNumber } from "@/lib/phone.mjs";
 
 const inputStyle = "auth-input w-full rounded-xl border border-[#d5e1f0] bg-white px-3 py-3 text-sm outline-offset-2 focus:outline-2 focus:outline-[#0874ed]";
 const errorMessages = {
@@ -32,9 +31,9 @@ function FormBody({ signUp }) {
     return errorMessages[responseError?.code] || fallback;
   }
 
-  async function sendOtp(phoneNumber) {
-    const { error: responseError } = await authClient.phoneNumber.sendOtp({ phoneNumber });
-    if (responseError) throw new Error(friendlyError(responseError, "Kode OTP gagal dikirim."));
+  async function sendEmailOtp(email, type = "sign-in") {
+    const { error: responseError } = await authClient.emailOtp.sendVerificationOtp({ email, type });
+    if (responseError) throw new Error(friendlyError(responseError, "Kode OTP email gagal dikirim."));
   }
 
   async function submit(event) {
@@ -52,17 +51,16 @@ function FormBody({ signUp }) {
         const accountType = String(fields.get("accountType") || "buyer").toLowerCase();
         if (name.length < 2) throw new Error("Masukkan nama lengkap.");
         if (fields.get("terms") !== "on") throw new Error("Setujui syarat layanan untuk melanjutkan.");
-        const phoneNumber = normalizeIndonesianPhoneNumber(fields.get("phone"));
         const result = await authClient.signUp.email({ name, email, password, accountType, acceptTerms: true });
         if (result.error) throw new Error(friendlyError(result.error, "Pendaftaran gagal."));
         try {
-          await sendOtp(phoneNumber);
-        } catch {
-          router.replace("/complete-profile?otp=failed");
+          await sendEmailOtp(email, "email-verification");
+        } catch (caught) {
+          setError(caught instanceof Error ? caught.message : "Kode OTP email gagal dikirim.");
           return;
         }
-        window.sessionStorage.setItem("titipaman.otp.phone", phoneNumber);
-        router.replace("/verify?flow=update");
+        window.sessionStorage.setItem("titipaman.otp.email", email);
+        router.replace("/verify?flow=email");
         return;
       }
 
@@ -72,23 +70,16 @@ function FormBody({ signUp }) {
         const result = await authClient.signIn.email({ email, password });
         if (result.error) throw new Error(friendlyError(result.error, "Gagal masuk."));
         router.replace("/dashboard");
-      } else {
-        const phoneNumber = normalizeIndonesianPhoneNumber(fields.get("identifier"));
-        if (method === "phone-password") {
-          const password = String(fields.get("password") || "");
-          const result = await authClient.signIn.phoneNumber({ phoneNumber, password });
-          if (result.error) throw new Error(friendlyError(result.error, "Gagal masuk."));
-          router.replace("/dashboard");
-        } else {
-          try {
-            await sendOtp(phoneNumber);
-          } catch (caught) {
-            setOtpFallback(true);
-            throw caught;
-          }
-          window.sessionStorage.setItem("titipaman.otp.phone", phoneNumber);
-          router.replace("/verify?flow=signin");
+      } else if (method === "email-otp") {
+        const email = String(fields.get("identifier") || "").trim();
+        try {
+          await sendEmailOtp(email, "sign-in");
+        } catch (caught) {
+          setOtpFallback(true);
+          throw caught;
         }
+        window.sessionStorage.setItem("titipaman.otp.email", email);
+        router.replace("/verify?flow=signin");
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Permintaan gagal. Silakan coba lagi.");
@@ -97,8 +88,9 @@ function FormBody({ signUp }) {
     }
   }
 
-  const inputLabel = method === "email" ? "Email" : "Nomor WhatsApp";
-  const inputType = method === "email" ? "email" : "tel";
+  const inputLabel = "Email";
+  const inputType = "email";
+  const autoComplete = "email";
 
   return (
     <main className={`auth-shell grow text-[#102744] ${signUp ? "auth-register" : "auth-login"}`}>
@@ -118,10 +110,9 @@ function FormBody({ signUp }) {
         {success && <p role="status" className="text-sm text-[#08794d]">{success}</p>}
 
         <>
-            {!signUp && <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#edf3fb] p-1 text-xs font-semibold sm:text-sm" aria-label="Metode masuk">
+            {!signUp && <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#edf3fb] p-1 text-xs font-semibold sm:text-sm" aria-label="Metode masuk">
               <button type="button" aria-pressed={method === "email"} onClick={() => setMethod("email")} className={`rounded-lg border px-2 py-2 ${method === "email" ? "border-[#08794d] bg-[#e9f5ee]" : "border-[#c9d6ce]"}`}>Email</button>
-              <button type="button" aria-pressed={method === "phone-password"} onClick={() => setMethod("phone-password")} className={`rounded-lg border px-2 py-2 ${method === "phone-password" ? "border-[#08794d] bg-[#e9f5ee]" : "border-[#c9d6ce]"}`}>HP + sandi</button>
-              <button type="button" aria-pressed={method === "whatsapp-otp"} onClick={() => setMethod("whatsapp-otp")} className={`rounded-lg border px-2 py-2 ${method === "whatsapp-otp" ? "border-[#08794d] bg-[#e9f5ee]" : "border-[#c9d6ce]"}`}>OTP WhatsApp</button>
+              <button type="button" aria-pressed={method === "email-otp"} onClick={() => setMethod("email-otp")} className={`rounded-lg border px-2 py-2 ${method === "email-otp" ? "border-[#08794d] bg-[#e9f5ee]" : "border-[#c9d6ce]"}`}>OTP Email</button>
             </div>}
             <form method="post" onSubmit={submit}>
               <fieldset disabled={pending} className="grid gap-4">
@@ -132,7 +123,7 @@ function FormBody({ signUp }) {
                   <input className={inputStyle} name="phone" type="tel" autoComplete="tel" placeholder="08xxxxxxxxxx" required />
                 </label>}
                 <label className="grid gap-1 text-sm font-medium">{signUp ? "Email" : inputLabel}
-                  <input className={inputStyle} name={signUp ? "email" : "identifier"} type={signUp ? "email" : inputType} autoComplete={signUp || method === "email" ? "email" : "tel"} required />
+                  <input className={inputStyle} name={signUp ? "email" : "identifier"} type={signUp ? "email" : inputType} autoComplete={signUp ? "email" : autoComplete} required />
                 </label>
                 {signUp && <fieldset className="grid gap-2 text-sm font-medium">
                   <legend>Saya terutama akan</legend>
@@ -142,16 +133,16 @@ function FormBody({ signUp }) {
                   ))}
                   </div>
                 </fieldset>}
-                {(signUp || method !== "whatsapp-otp") && <label className="grid gap-1 text-sm font-medium">Kata sandi
+                <label className="grip gap-1 text-sm font-medium">
                   <input className={inputStyle} name="password" type="password" autoComplete={signUp ? "new-password" : "current-password"} minLength={signUp ? 8 : undefined} maxLength={128} required />
                   {signUp && <span className="text-xs font-normal text-[#475b50]">Minimal 8 karakter.</span>}
-                </label>}
+                </label>
                 {signUp && <label className="flex items-start gap-2 text-sm font-normal text-[#475b50]">
                   <input className="mt-1" type="checkbox" name="terms" required />
                   <span>Saya menyetujui syarat layanan BeRekber.</span>
                 </label>}
                 <button type="submit" className="auth-primary rounded-full bg-[#0874ed] px-4 py-3 font-semibold text-white hover:bg-[#0565d2] disabled:opacity-60">
-                  {pending ? "Memproses…" : signUp ? "Daftar dan verifikasi WhatsApp" : method === "whatsapp-otp" ? "Kirim kode OTP" : title}
+                  {pending ? "Memproses…" : signUp ? "Daftar dan verifikasi email" : method === "email-otp" ? "Kirim kode OTP email" : title}
                 </button>
               </fieldset>
             </form>
@@ -161,7 +152,7 @@ function FormBody({ signUp }) {
         </div>
         <footer className="auth-copyright">© 2026 BeRekber</footer>
       </section>
-      {signUp && <aside className="auth-steps"><span className="steps-pill">Mulai dalam 3 langkah</span><h2>Daftar untuk mulai bertransaksi.</h2>{[["1","Verifikasi nomor WhatsApp","Kode dikirim ke nomormu."],["2","Isi kontrak transaksi manual","Unggah bukti chat dan foto barang."],["3","Bayar ke rekening virtual","Dana ditahan sampai transaksi selesai."]].map(([number,title,detail])=><div className="step-card" key={number}><b>{number}</b><span><strong>{title}</strong><small>{detail}</small></span></div>)}</aside>}
+      {signUp && <aside className="auth-steps"><span className="steps-pill">Mulai dalam 3 langkah</span><h2>Daftar untuk mulai bertransaksi.</h2>{[["1","Verifikasi alamat email","Kode dikirim ke emailmu."],["2","Isi kontrak transaksi manual","Unggah bukti chat dan foto barang."],["3","Bayar ke rekening virtual","Dana ditahan sampai transaksi selesai."]].map(([number,title,detail])=><div className="step-card" key={number}><b>{number}</b><span><strong>{title}</strong><small>{detail}</small></span></div>)}</aside>}
     </main>
   );
 }

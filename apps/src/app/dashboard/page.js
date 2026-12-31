@@ -51,34 +51,36 @@ async function DashboardContent({ searchParams }) {
     !profile ||
     (profile.systemRole !== "SUPER_ADMIN" && !session.user.acceptedTermsAt)
   ) {
-    redirect("/complete-profile");
+    
   }
 
-  const databaseTransactions = await prisma.transaction.findMany({
-    where: {
-      OR: [
-        { creatorId: profile.id },
-        { buyerId: profile.id },
-        { sellerId: profile.id },
-      ],
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      code: true,
-      status: true,
-      itemName: true,
-      price: true,
-      createdAt: true,
-      buyerId: true,
-      buyer: { select: { fullName: true } },
-      seller: { select: { fullName: true } },
-      dispute: { select: { reason: true, decision: true } },
-      payments: {
-        where: { status: "PAID" },
-        select: { amount: true },
+  const databaseTransactions = profile
+  ? await prisma.transaction.findMany({
+      where: {
+        OR: [
+          { creatorId: profile.id },
+          { buyerId: profile.id },
+          { sellerId: profile.id },
+        ],
       },
-    },
-  });
+      orderBy: { createdAt: "desc" },
+      select: {
+        code: true,
+        status: true,
+        itemName: true,
+        price: true,
+        createdAt: true,
+        buyerId: true,
+        buyer: { select: { fullName: true } },
+        seller: { select: { fullName: true } },
+        dispute: { select: { reason: true, decision: true } },
+        payments: {
+          where: { status: "PAID" },
+          select: { amount: true },
+        },
+      },
+    })
+  : [];
 
   const transactions = databaseTransactions.map((transaction) => ({
     id: transaction.code,
@@ -122,12 +124,12 @@ async function DashboardContent({ searchParams }) {
     (transaction) => transaction.id === attentionCode,
   );
 
-  return (
+return (
     <DashboardClient
       openCreateModal={create === "1"}
-      fullName={profile.fullName}
-      accountType={ACCOUNT_TYPE_LABELS[profile.accountType]}
-      accountTypeCode={profile.accountType}
+      fullName={profile?.fullName ?? session.user.name ?? session.user.email}
+      accountType={ACCOUNT_TYPE_LABELS[profile?.accountType ?? "BOTH"]}
+      accountTypeCode={profile?.accountType ?? "BOTH"}
       transactions={transactions}
       summary={{
         heldAmount: heldAmount.toString(),

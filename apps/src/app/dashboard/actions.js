@@ -46,13 +46,21 @@ export async function createDashboardTransaction({
   }
 
   const prisma = getPrisma();
-  const profile = await prisma.profile.findUnique({
+  const profile = await prisma.profile.upsert({
     where: { id: session.user.id },
+    update:{},
+    create:{
+      id:session.user.id,
+      email: session.user.email,
+      fullName:session.user.name || session.user.email,
+      phone: session.user.phone || session.user.phoneNumber || "080000000000",
+      accountType:"BOTH"
+    },
     select: { id: true, accountType: true, acceptedTermsAt: true },
   });
-  if (!profile || !profile.acceptedTermsAt) {
-    return { ok: false, error: "Lengkapi profil sebelum membuat transaksi." };
-  }
+  //if (!profile || !profile.acceptedTermsAt) {
+    //return { ok: false, error: "Lengkapi profil sebelum membuat transaksi." };
+  //W}
   if (
     (profile.accountType === "BUYER" && participantRole !== "BUYER") ||
     (profile.accountType === "SELLER" && participantRole !== "SELLER")

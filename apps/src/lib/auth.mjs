@@ -3,10 +3,9 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { admin, phoneNumber } from "better-auth/plugins";
+import { admin, emailOTP } from "better-auth/plugins";
 import { getPrisma } from "./prisma.mjs";
-import { isNormalizedIndonesianPhoneNumber } from "./phone.mjs";
-import { applyLocalTestCode, getWhatsAppOtpOptions } from "./whatsapp-otp.mjs";
+import { getEmailOtpOptions } from "./email-otp.mjs";
 
 let auth;
 
@@ -76,7 +75,6 @@ export function createAuth(database = getPrisma()) {
       }),
     },
     databaseHooks: {
-      verification: { create: { before: async (row) => applyLocalTestCode(row) } },
       user: {
         create: {
           before: async (user, ctx) => ({ data: {
@@ -102,12 +100,7 @@ export function createAuth(database = getPrisma()) {
     },
     plugins: [
       admin({ defaultRole: "user", adminRoles: ["admin"] }),
-      phoneNumber({
-        ...getWhatsAppOtpOptions(),
-        requireVerification: true,
-        phoneNumberValidator: isNormalizedIndonesianPhoneNumber,
-        callbackOnVerification: async ({ phoneNumber, user }) => syncVerifiedProfile(phoneNumber, user),
-      }),
+      emailOTP(getEmailOtpOptions()),
     ],
     account: { encryptOAuthTokens: true },
   });
